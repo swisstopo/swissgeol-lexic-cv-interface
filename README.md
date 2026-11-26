@@ -105,15 +105,22 @@ passando `vocabulary` e `includeTranslations=true`: carica URI e nomi DE, FR, IT
 EN dal repository richiesto, mostrando le etichette inglesi nella lista.
 La pagina mostra l'indice in ordine alfabetico con relativi collegamenti alle pagine termine.
 Il filtro **Narrowers of a term** permette di cercare tra i concetti del vocabolario
-e riutilizza `/api/dbQueryTerms`: mostra i Narrowers diretti e il termine selezionato,
+e usa `/api/getRecursiveNarrowers` per mostrare il termine selezionato e tutti i suoi discendenti,
 con le etichette inglesi. **All concepts** ripristina l'elenco completo;
-**Concepts in a collection** resta disabilitato (Coming soon).
+**Concepts in a collection** carica le collection del vocabolario in un selettore cercabile.
+La query condivisa `queries.collectionConcepts` in `dbConfig.json` legge solo i concetti
+collegati direttamente alla collection tramite `skos:member`.
+La collection selezionata mostra i propri concetti in una lista piatta, senza duplicati,
+ordinata per etichetta inglese. Il nome della collection usa l'etichetta inglese,
+oppure l'identificatore finale dell'URI quando l'etichetta manca.
 
 **Export CSV** genera il download nel browser dai dati già caricati.
-Entrambi i filtri usano le colonne `concept URI`, `concept DE`, `concept FR`,
+Tutti i filtri usano le colonne `concept URI`, `concept DE`, `concept FR`,
 `concept IT`, `concept EN`; le traduzioni mancanti restano vuote.
 **All concepts** esporta l'elenco completo; **Narrowers of a term** esporta
-il termine selezionato e i suoi Narrowers diretti, in un'unica tabella.
+il termine selezionato e tutti i suoi discendenti, in un'unica tabella.
+**Concepts in a collection** esporta i concetti della collection selezionata, già caricati,
+con nome `<vocabulary_name>_<collection_name>.csv` (es. `materialdescription_collectioncolor.csv`).
 
 ### UI e dipendenze
 

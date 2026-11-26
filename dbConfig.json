@@ -51,40 +51,48 @@
         }
     },
     "queries": {
+        "collectionConcepts": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\n\nSELECT DISTINCT ?collection ?collectionName ?concept ?de ?fr ?it ?en\nWHERE {\n  VALUES ?type { skos:Collection skos:OrderedCollection }\n  ?collection a ?type .\n  FILTER(isIRI(?collection))\n  OPTIONAL {\n    ?collection skos:prefLabel ?collectionLabel .\n    FILTER(LANGMATCHES(LANG(?collectionLabel), \"en\"))\n  }\n  BIND(COALESCE(STR(?collectionLabel), REPLACE(STR(?collection), \"^.*[/#]\", \"\")) AS ?collectionName)\n  OPTIONAL {\n    ?collection skos:member ?concept .\n    ?concept a skos:Concept .\n    OPTIONAL { ?concept skos:prefLabel ?de . FILTER(LANGMATCHES(LANG(?de), \"de\")) }\n    OPTIONAL { ?concept skos:prefLabel ?fr . FILTER(LANGMATCHES(LANG(?fr), \"fr\")) }\n    OPTIONAL { ?concept skos:prefLabel ?it . FILTER(LANGMATCHES(LANG(?it), \"it\")) }\n    OPTIONAL { ?concept skos:prefLabel ?en . FILTER(LANGMATCHES(LANG(?en), \"en\")) }\n  }\n}",
         "prefLabelsForExport": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nSELECT DISTINCT ?subject ?label ?de ?fr ?it ?en\nWHERE {\n  GRAPH ?graph {\n    ?subject ?predicate ?label .\n    FILTER(CONTAINS(LCASE(STR(?predicate)), \"label\"))\n    FILTER(LANGMATCHES(LANG(?label), \"en\"))\n    OPTIONAL { ?subject skos:prefLabel ?de . FILTER(LANGMATCHES(LANG(?de), \"de\")) }\n    OPTIONAL { ?subject skos:prefLabel ?fr . FILTER(LANGMATCHES(LANG(?fr), \"fr\")) }\n    OPTIONAL { ?subject skos:prefLabel ?it . FILTER(LANGMATCHES(LANG(?it), \"it\")) }\n    OPTIONAL { ?subject skos:prefLabel ?en . FILTER(LANGMATCHES(LANG(?en), \"en\")) }\n  }\n}",
         "ChronostratigraphyQuery": {
             "queryBreadcrumbs": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Chronostratigraphy/>\n\nSELECT ?narrowerConcept\nWHERE {\n  ex:${term} skos:broader+ ?narrowerConcept.\n}",
             "queryVocabolo": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Chronostratigraphy/>\n\nSELECT ?predicate ?object\nWHERE {\n  ex:${term} ?predicate ?object .\n}",
+            "queryRecursiveNarrowers": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Chronostratigraphy/>\n\nSELECT ?concept\n\nWHERE { \nex:${term} skos:narrower+ ?concept.\n}",
             "prefLabelOfAllConcept": "SELECT DISTINCT ?subject ?label\nWHERE {\n  GRAPH ?graph {\n ?subject ?predicate ?label .\n FILTER(CONTAINS(LCASE(STR(?predicate)), \"label\"))\n FILTER(LANGMATCHES(LANG(?label), \"en\"))\n }\n}"
         },
         "TectonicUnitsQuery": {
             "queryBreadcrumbs": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/TectonicUnits/>\n\nSELECT ?narrowerConcept\nWHERE {\n  ex:${term} skos:broader+ ?narrowerConcept.\n}",
             "queryVocabolo": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/TectonicUnits/>\n\nSELECT ?predicate ?object\nWHERE {\n  ex:${term} ?predicate ?object .\n}",
+            "queryRecursiveNarrowers": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/TectonicUnits/>\n\nSELECT ?concept\n\nWHERE { \nex:${term} skos:narrower+ ?concept.\n}",
             "prefLabelOfAllConcept": "SELECT DISTINCT ?subject ?label\nWHERE {\n  GRAPH ?graph {\n ?subject ?predicate ?label .\n FILTER(CONTAINS(LCASE(STR(?predicate)), \"label\"))\n FILTER(LANGMATCHES(LANG(?label), \"en\"))\n }\n}"
         },
         "TectonicStructuresQuery": {
             "queryBreadcrumbs": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/TectonicStructures/>\n\nSELECT ?narrowerConcept\nWHERE {\n  ex:${term} skos:broader+ ?narrowerConcept.\n}",
             "queryVocabolo": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/TectonicStructures/>\n\nSELECT ?predicate ?object\nWHERE {\n  ex:${term} ?predicate ?object .\n}",
+            "queryRecursiveNarrowers": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/TectonicStructures/>\n\nSELECT ?concept\n\nWHERE { \nex:${term} skos:narrower+ ?concept.\n}",
             "prefLabelOfAllConcept": "SELECT DISTINCT ?subject ?label\nWHERE {\n  GRAPH ?graph {\n ?subject ?predicate ?label .\n FILTER(CONTAINS(LCASE(STR(?predicate)), \"label\"))\n FILTER(LANGMATCHES(LANG(?label), \"en\"))\n }\n}"
         },
         "LithostratigraphyQuery": {
             "queryBreadcrumbs": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Lithostratigraphy/>\n\nSELECT ?narrowerConcept\nWHERE {\n  ex:${term} skos:broader+ ?narrowerConcept.\n}",
             "queryVocabolo": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Lithostratigraphy/>\n\nSELECT ?predicate ?object\nWHERE {\n  ex:${term} ?predicate ?object .\n}",
+            "queryRecursiveNarrowers": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Lithostratigraphy/>\n\nSELECT ?concept\n\nWHERE { \nex:${term} skos:narrower+ ?concept.\n}",
             "prefLabelOfAllConcept": "SELECT DISTINCT ?subject ?label\nWHERE {\n  GRAPH ?graph {\n ?subject ?predicate ?label .\n FILTER(CONTAINS(LCASE(STR(?predicate)), \"label\"))\n FILTER(LANGMATCHES(LANG(?label), \"en\"))\n }\n}"
         },
         "LithologyQuery": {
             "queryBreadcrumbs": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Lithology/>\n\nSELECT ?narrowerConcept\nWHERE {\n  ex:${term} skos:broader+ ?narrowerConcept.\n}",
             "queryVocabolo": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Lithology/>\n\nSELECT ?predicate ?object\nWHERE {\n  ex:${term} ?predicate ?object .\n}",
+            "queryRecursiveNarrowers": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/Lithology/>\n\nSELECT ?concept\n\nWHERE { \nex:${term} skos:narrower+ ?concept.\n}",
             "prefLabelOfAllConcept": "SELECT DISTINCT ?subject ?label\nWHERE {\n  GRAPH ?graph {\n ?subject ?predicate ?label .\n FILTER(CONTAINS(LCASE(STR(?predicate)), \"label\"))\n FILTER(LANGMATCHES(LANG(?label), \"en\"))\n }\n}"
         },
         "ls_correlationsQuery": {
             "queryBreadcrumbs": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/ls_correlations/>\n\nSELECT ?narrowerConcept\nWHERE {\n  ex:${term} skos:broader+ ?narrowerConcept.\n}",
             "queryVocabolo": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/ls_correlations/>\n\nSELECT ?predicate ?object\nWHERE {\n  ex:${term} ?predicate ?object .\n}",
+            "queryRecursiveNarrowers": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/ls_correlations/>\n\nSELECT ?concept\n\nWHERE { \nex:${term} skos:narrower+ ?concept.\n}",
             "prefLabelOfAllConcept": "SELECT DISTINCT ?subject ?label\nWHERE {\n  GRAPH ?graph {\n ?subject ?predicate ?label .\n FILTER(CONTAINS(LCASE(STR(?predicate)), \"label\"))\n FILTER(LANGMATCHES(LANG(?label), \"en\"))\n }\n}"
         },
         "materialDescriptionQuery": {
             "queryBreadcrumbs": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/materialDescription/>\n\nSELECT ?narrowerConcept\nWHERE {\n  ex:${term} skos:broader+ ?narrowerConcept.\n}",
             "queryVocabolo": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/materialDescription/>\n\nSELECT ?predicate ?object\nWHERE {\n  ex:${term} ?predicate ?object .\n}",
+            "queryRecursiveNarrowers": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX ex: <{{PREFIX_BASE_URL}}/materialDescription/>\n\nSELECT ?concept\n\nWHERE { \nex:${term} skos:narrower+ ?concept.\n}",
             "prefLabelOfAllConcept": "SELECT DISTINCT ?subject ?label\nWHERE {\n  GRAPH ?graph {\n ?subject ?predicate ?label .\n FILTER(CONTAINS(LCASE(STR(?predicate)), \"label\"))\n FILTER(LANGMATCHES(LANG(?label), \"en\"))\n }\n}"
         },
         "labelLanguageOrder": [

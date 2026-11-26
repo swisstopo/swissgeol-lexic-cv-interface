@@ -1,4 +1,4 @@
-import type { VocabularyConcept, VocabularyConcepts } from '../models/vocabularyConcepts';
+import type { VocabularyConcept, VocabularyConceptLabels, VocabularyConcepts } from '../models/vocabularyConcepts';
 
 export const getEnglishLabel = (label: string) => {
   if (!label) return label;
@@ -6,7 +6,7 @@ export const getEnglishLabel = (label: string) => {
   return english ? english.replace(/\(en\)/i, "").trim() : label;
 };
 
-const compareLabels = (a: { label: string }, b: { label: string }) =>
+export const compareLabels = (a: { label: string }, b: { label: string }) =>
   a.label.localeCompare(b.label, 'en', { sensitivity: 'base', numeric: true });
 
 /**
@@ -23,25 +23,22 @@ export function mapVocabularyConcepts(allConceptMap: Record<string, string>, voc
 }
 
 /**
- * Uses the term page's API to list its direct Narrowers and the selected concept.
- * Labels come from the same English label map used by the term page.
+ * Loads a flat list of all descendants for display and CSV export.
+ * Includes the selected concept once and sorts by the available English labels.
  */
-export async function getNarrowerConcepts(
+export async function getRecursiveNarrowerConcepts(
   vocabulary: string,
   concept: VocabularyConcept,
-  signal?: AbortSignal,
-): Promise<VocabularyConcepts> {
+  conceptLabels: VocabularyConceptLabels,
+  signal: AbortSignal,
+): Promise<VocabularyConcept[]> {
   const term = concept.uri.slice(concept.uri.lastIndexOf('/') + 1);
-  const response = await fetch(`/api/dbQueryTerms?vocabulary=${encodeURIComponent(vocabulary)}&term=${encodeURIComponent(term)}`, { signal });
-  if (!response.ok) throw new Error('Could not load narrowers. Please try again.');
-  const { termData, allConceptMap }: {
-    termData: { relatedTerms: { Narrower: string[] } };
-    allConceptMap: Record<string, string>;
-  } = await response.json();
-
-  const labels = Object.fromEntries(termData.relatedTerms.Narrower.map(uri => [uri, allConceptMap[uri] || uri]));
-  labels[concept.uri] = concept.label;
-  return mapVocabularyConcepts(labels, vocabulary);
+  const response = await fetch(`/api/getRecursiveNarrowers?vocabulary=${encodeURIComponent(vocabulary)}&term=${encodeURIComponent(term)}`, { signal });
+  if (!response.ok) throw new Error('Could not load recursive narrowers.');
+  const descendants: string[] = await response.json();
+  const labels = Object.fromEntries(descendants.map(uri => [uri, conceptLabels[uri]?.en || uri]));
+  labels[concept.uri] = conceptLabels[concept.uri]?.en || concept.label;
+  return mapVocabularyConcepts(labels, vocabulary).concepts;
 }
 
 /**

@@ -2,23 +2,24 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Select from 'react-select';
-import { ArrowRight, Download, Map as MapIcon } from 'lucide-react';
+import { ArrowRight, Download } from 'lucide-react';
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
 import { Link, LinkText } from '@/components/ui/link';
 import { Badge, BadgeText } from '@/components/ui/badge';
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipText } from '@/components/ui/tooltip';
 import { Icon } from '@/components/ui/icon';
 import { Divider } from '@/components/ui/divider';
 import { Image } from '@/components/ui/image';
 import PageLayout from './PageLayout';
 import Breadcrumbs from './Breacrumbs';
 import CardTerm from './CardTermPage';
+import VocabularyTermOrCollectionSelect from './VocabularyTermOrCollectionSelect';
 import { ClientButton } from './ClientButton_UIv2';
+import { useVocabularyCollections } from '../hooks/useVocabularyCollections';
 import type { Vocabulary } from '../data/vocabularies';
 import type { VocabularyConcept, VocabularyConcepts, VocabularyConceptLabels } from '../models/vocabularyConcepts';
-import { getEnglishLabel, mapVocabularyConcepts, getNarrowerConcepts, groupConcepts } from '../utils/vocabularyConcepts';
+import { getEnglishLabel, mapVocabularyConcepts, getRecursiveNarrowerConcepts, groupConcepts } from '../utils/vocabularyConcepts';
 import { resolveVocabularyVersion } from '../utils/resolveVocabularyVersion';
 import { createVocabularyCsv, createVocabularyCsvFilename } from '../utils/vocabularyCsv';
 import { downloadCsv, waitForCsvPaint } from '../utils/downloadCsv';
@@ -33,7 +34,7 @@ const ALPHABET = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 const CONCEPT_VIEWS = [
   { value: 'all', label: 'All concepts' },
   { value: 'narrowers', label: 'Narrowers of a term' },
-  { value: 'collection', label: 'Concepts in a collection — Coming soon', isDisabled: true },
+  { value: 'collection', label: 'Concepts in a collection' },
 ];
 const translations = [
   { code: 'DE', name: 'German', flag: '/flag-de.jpg' },
@@ -51,8 +52,10 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState('all');
+  const collectionView = view === 'collection';
+  const collections = useVocabularyCollections(vocabulary.id, collectionView);
   const [selectedTerm, setSelectedTerm] = useState<VocabularyConcept | null>(null);
-  const [narrowerData, setNarrowerData] = useState<VocabularyConcepts | null>(null);
+  const [narrowers, setNarrowers] = useState<VocabularyConcept[] | null>(null);
   const [narrowersLoading, setNarrowersLoading] = useState(false);
   const [narrowersError, setNarrowersError] = useState('');
   const [narrowersAttempt, setNarrowersAttempt] = useState(0);
@@ -70,7 +73,7 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
   useEffect(() => {
     cancelExport();
     setSelectedTerm(null);
-    setNarrowerData(null);
+    setNarrowers(null);
     setNarrowersLoading(false);
     setNarrowersError('');
     return () => {
@@ -108,22 +111,25 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
     const controller = new AbortController();
     setNarrowersLoading(true);
     setNarrowersError('');
-    getNarrowerConcepts(vocabulary.id, selectedTerm, controller.signal)
-      .then(value => { if (!controller.signal.aborted) setNarrowerData(value); })
+    getRecursiveNarrowerConcepts(vocabulary.id, selectedTerm, conceptLabels, controller.signal)
+      .then(value => { if (!controller.signal.aborted) setNarrowers(value); })
       .catch(() => { if (!controller.signal.aborted) setNarrowersError('Could not load narrowers. Please try again.'); })
       .finally(() => { if (!controller.signal.aborted) setNarrowersLoading(false); });
     return () => controller.abort();
-  }, [vocabulary.id, selectedTerm, narrowersAttempt]);
+  }, [vocabulary.id, selectedTerm, conceptLabels, narrowersAttempt]);
 
   const narrowed = view === 'narrowers' && selectedTerm !== null;
-  const listLoading = loading || (narrowed && narrowersLoading);
-  const listError = error || (narrowed ? narrowersError : '');
-  const displayed = narrowed ? (narrowerData?.concepts ?? EMPTY.concepts) : data.concepts;
+  // The active filter supplies the same concepts and translations to the list and CSV.
+  const listLoading = collectionView ? collections.loading : loading || (narrowed && narrowersLoading);
+  const listError = collectionView ? collections.error : error || (narrowed ? narrowersError : '');
+  const displayed = collectionView ? collections.concepts : narrowed ? (narrowers ?? EMPTY.concepts) : data.concepts;
+  const displayedLabels = collectionView ? collections.selected?.conceptLabels ?? {} : conceptLabels;
   const groups = useMemo(() => groupConcepts(displayed), [displayed]);
   const letters = new Set(groups.map(([letter]) => letter));
   const labels = vocabulary.translations;
-  const exportDisabled = listLoading || Boolean(listError) || view === 'collection'
-    || (view === 'narrowers' && (!selectedTerm || !narrowerData));
+  const exportDisabled = listLoading || Boolean(listError)
+    || (collectionView && !collections.selected)
+    || (view === 'narrowers' && (!selectedTerm || !narrowers));
 
   const handleExport = async () => {
     if (exportDisabled || exportController.current) return;
@@ -133,9 +139,12 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
     setExportError('');
     try {
       if (!await waitForCsvPaint(controller.signal) || controller.signal.aborted) return;
-      const csv = createVocabularyCsv(displayed, conceptLabels);
+      const exportConcepts = groups.flatMap(([, concepts]) => concepts);
+      const csv = createVocabularyCsv(exportConcepts, displayedLabels);
       const filename = createVocabularyCsvFilename(vocabulary.name,
-        view === 'narrowers' && selectedTerm
+        collectionView && collections.selected
+          ? { view: 'collection', collectionName: collections.selected.label }
+          : narrowed
           ? { view: 'narrowers', conceptName: selectedTerm.label }
           : { view: 'all' });
       downloadCsv(csv, filename);
@@ -157,29 +166,11 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
       <Box className="mx-auto mb-[100px] text-[#1C2834]" style={{ width: size(1236), marginTop: size(120) } as any}>
         <Breadcrumbs data={{ startPage: 'Home', vocabulary: vocabulary.id, broader: [], term: '' }} />
         <Box style={{ gap: size(36) } as any}>
-          <Box className="flex-row justify-between gap-[1px]">
-            <Text className="text-[16px] font-[700] leading-[16px] tracking-[0.1px] text-[#828E9A]">{vocabulary.name}</Text>
-            <Text className="text-[12px] font-[500] leading-[16px] tracking-[0.1px] text-[#B0B0B0]">{version ? `[${version}]` : ''}</Text>
-          </Box>
-          <Box className="items-center">
-            <Box className="flex-row justify-between items-center w-full">
-              <Text accessibilityRole="header" className="font-[600] leading-[100%] tracking-[-0.5px] align-middle text-[3em] text-[#1C2834] mb-0 m-0">
-                {labels.EN}
-              </Text>
-              <Tooltip
-                placement="top"
-                trigger={(props) => (
-                  <Button className="rounded-[4px] bg-[#C1D3D9]" {...props} variant="solid" size="md" isDisabled={false} isFocusVisible={false}>
-                    <ButtonText className="font-[500] text-[0.875em] leading-[20px]">Go To Map View </ButtonText>
-                    <ButtonIcon as={MapIcon} />
-                  </Button>
-                )}
-              >
-                <TooltipContent className="rounded-[4px] bg-[#1C2834] pt-[5px] pr-[8px] pl-[8px] pb-[5px] gap-[8px]">
-                  <TooltipText>Coming soon...</TooltipText>
-                </TooltipContent>
-              </Tooltip>
-            </Box>
+          <Box className="flex-row justify-between items-center gap-[24px]">
+            <Text accessibilityRole="header" className="font-[600] leading-[100%] tracking-[-0.5px] align-middle text-[3em] text-[#1C2834] mb-0 m-0">
+              {labels.EN}
+            </Text>
+            <Text className="text-[12px] font-[500] leading-[16px] tracking-[0.1px] text-[#B0B0B0] text-right">{version ? `[${version}]` : ''}</Text>
           </Box>
           <Box style={{ minHeight: size(98), paddingLeft: size(36), paddingRight: size(36) } as any}
             className="items-center flex-row flex-wrap border-[1px] rounded-[10px] border-[#DFE4E9] bg-white">
@@ -226,7 +217,7 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
             <Box className="flex-row items-center justify-between flex-wrap gap-[12px]">
               <Box className="flex-row items-center flex-wrap gap-[12px]">
                 <h2 id="concepts-title" className="text-[1.25em] font-[700]">Explore Concepts</h2>
-                <span className="text-[0.75em] text-[#828E9A]" aria-live="polite">{!listLoading && !listError && `${displayed.length} concepts`}</span>
+                <span className="text-[0.75em] text-[#828E9A]" aria-live="polite">{!listLoading && !listError && (!collectionView || collections.selected) && `${displayed.length} concepts`}</span>
               </Box>
               <Button variant="outline" action="default" size="sm" onPress={handleExport}
                 isDisabled={exportDisabled || downloading} accessibilityState={{ busy: downloading }}
@@ -249,12 +240,11 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
                     cancelExport();
                     setView(option.value);
                     setSelectedTerm(null);
-                    setNarrowerData(null);
+                    setNarrowers(null);
                     setNarrowersLoading(false);
                     setNarrowersError('');
                   } }}
                   isSearchable={false}
-                  isOptionDisabled={option => Boolean(option.isDisabled)}
                   components={{ IndicatorSeparator: null }}
                   styles={{
                     control: (provided, state) => ({
@@ -283,49 +273,31 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
               </Box>
               {view === 'narrowers' && (
                 <Box className="flex-1 min-w-[180px] max-w-full">
-                  <Select<VocabularyConcept>
-                    inputId="concept-term"
-                    instanceId="concept-term"
-                    aria-label="Term"
+                  <VocabularyTermOrCollectionSelect
+                    kind="term"
                     options={data.concepts}
                     value={selectedTerm}
                     onChange={value => {
                       cancelExport();
                       setSelectedTerm(value);
-                      setNarrowerData(null);
+                      setNarrowers(null);
                       setNarrowersLoading(value !== null);
                       setNarrowersError('');
                     }}
-                    getOptionLabel={concept => concept.label}
-                    getOptionValue={concept => concept.uri}
-                    placeholder="Search and select a term..."
-                    isSearchable
-                    isClearable
-                    isLoading={loading}
-                    isDisabled={loading || Boolean(error)}
-                    noOptionsMessage={() => 'No concepts found.'}
-                    components={{ IndicatorSeparator: null }}
-                    styles={{
-                      control: (provided, state) => ({
-                        ...provided, minHeight: 40, borderRadius: 4, backgroundColor: 'white',
-                        borderColor: state.isFocused ? '#337083' : '#ACB4BD',
-                        boxShadow: state.isFocused ? '0 0 0 1px #337083' : 'none',
-                        '&:hover': { borderColor: '#337083' },
-                      }),
-                      singleValue: provided => ({ ...provided, color: '#1C2834' }),
-                      placeholder: provided => ({ ...provided, color: '#828E9A' }),
-                      option: (provided, state) => ({
-                        ...provided, minHeight: 36, padding: '8px 12px', borderRadius: 4,
-                        color: state.isFocused || state.isSelected ? '#2F4356' : '#337083',
-                        backgroundColor: state.isFocused || state.isSelected ? '#D6E2E6' : 'white',
-                        ':active': { backgroundColor: '#D6E2E6' },
-                      }),
-                      menu: provided => ({
-                        ...provided, borderRadius: 8, border: '1px solid #ACB4BD', backgroundColor: '#FFFFFF',
-                        boxShadow: '4px 4px 2px 0px rgba(0, 0, 0, 0.12)', marginTop: 10, zIndex: 10, overflow: 'hidden',
-                      }),
-                      menuList: provided => ({ ...provided, maxHeight: 240, borderRadius: 8, padding: 12 }),
-                    }}
+                    loading={loading}
+                    disabled={loading || Boolean(error)}
+                  />
+                </Box>
+              )}
+              {collectionView && (
+                <Box className="flex-1 min-w-[180px] max-w-full">
+                  <VocabularyTermOrCollectionSelect
+                    kind="collection"
+                    options={collections.options}
+                    value={collections.selected}
+                    onChange={value => { cancelExport(); collections.select(value); }}
+                    loading={collections.loading}
+                    disabled={collections.loading || Boolean(collections.error)}
                   />
                 </Box>
               )}
@@ -336,12 +308,15 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
               <div role="alert">
                 <p>{listError}</p>
                 <Button className="mt-[16px] rounded-[4px] border-[#ACB4BD] bg-white self-start" variant="outline" onPress={() => {
-                  if (error) setAttempt(value => value + 1);
+                  if (collectionView) collections.retry();
+                  else if (error) setAttempt(value => value + 1);
                   else setNarrowersAttempt(value => value + 1);
                 }}>
                   <ButtonText className="text-[0.875em] text-[#1C2834]">Retry</ButtonText>
                 </Button>
               </div>
+            ) : collectionView && !collections.selected ? (
+              <p role="status">{collections.options.length ? 'Select a collection.' : 'No collections found.'}</p>
             ) : (
               <>
                 <nav aria-label="Jump to letter" className="flex flex-wrap justify-between gap-[6px] pb-[24px] border-b-[1px] border-[#DFE4E9] text-[0.75em]">

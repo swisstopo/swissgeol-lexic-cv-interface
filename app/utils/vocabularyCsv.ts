@@ -25,7 +25,7 @@ function csvCell(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-/** Both filters export the displayed concepts with the same columns; missing labels stay empty. */
+/** Exports the displayed concepts in their current order; missing labels stay empty. */
 export function createVocabularyCsv(concepts: readonly VocabularyConcept[], conceptLabels: VocabularyConceptLabels): string {
   const rows = [
     ['concept URI', 'concept DE', 'concept FR', 'concept IT', 'concept EN'],
