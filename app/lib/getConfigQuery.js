@@ -17,6 +17,8 @@ function getQueryConfig(vocabulary) {
     }
 
     const labelLanguageOrder = config.queries.labelLanguageOrder;
+    // Collection queries share one template; the API selects the vocabulary's repository.
+    const queryCollections = config.queries.collectionConcepts;
 
     // Get prefix base URL from environment variable
     const prefixBaseUrl = process.env.VOCABULARY_PREFIX_URL;
@@ -30,11 +32,14 @@ function getQueryConfig(vocabulary) {
     const queryBreadcrumbs = config.queries[queryKey].queryBreadcrumbs?.replace(placeholderPattern, prefixBaseUrl);
     const queryVocabolo = config.queries[queryKey].queryVocabolo?.replace(placeholderPattern, prefixBaseUrl);
     const queryLabelOfAllConcept = config.queries[queryKey].prefLabelOfAllConcept?.replace(placeholderPattern, prefixBaseUrl);
+    const queryRecursiveNarrowers = config.queries[queryKey].queryRecursiveNarrowers?.replace(placeholderPattern, prefixBaseUrl);
 
     return {
         queryBreadcrumbs,
         queryVocabolo,
         queryLabelOfAllConcept,
+        queryRecursiveNarrowers,
+        queryCollections,
         labelLanguageOrder
     };
 }
