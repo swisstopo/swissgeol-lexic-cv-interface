@@ -21,7 +21,7 @@ const slugify = (value: string) =>
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
+        .replace(/^-|-$/g, '');
 
 const ANCHOR_OFFSET = 120;
 

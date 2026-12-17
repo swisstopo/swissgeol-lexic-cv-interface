@@ -39,6 +39,12 @@ class QueryExecutor {
             .setKeepAlive(true);
     }
 
+    /**
+     * Runs a SELECT query with a limit of 10,000 bindings. The repository
+     * client uses 50-second read and write timeouts. SparqlXmlParser keeps
+     * language tags on literals so callers can distinguish translated labels.
+     * Resolves with all bindings when the stream ends and rejects on errors.
+     */
     public async executeSparqlQuery(sparqlQuery: string): Promise<any> {
         try {
             const repository = await this.graphDBClient.getClient().getRepository(this.repositoryId, this.repositoryConfig);

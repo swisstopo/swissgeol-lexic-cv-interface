@@ -5,11 +5,18 @@ type CsvExportScope =
   | { view: 'narrowers'; conceptName: string }
   | { view: 'collection'; collectionName: string };
 
+const DEFAULT_CSV_SCOPE: CsvExportScope = { view: 'all' };
+
 function filenamePart(name: string): string {
   return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
 }
 
-export function createVocabularyCsvFilename(vocabularyName: string, scope: CsvExportScope = { view: 'all' }): string {
+/**
+ * Uses the normalized vocabulary name for a full export. A collection adds
+ * its name, while a term export adds the concept name followed by _narrowers.
+ * All three filenames end in .csv.
+ */
+export function createVocabularyCsvFilename(vocabularyName: string, scope: CsvExportScope = DEFAULT_CSV_SCOPE): string {
   const vocabulary = filenamePart(vocabularyName);
   switch (scope.view) {
     case 'narrowers':

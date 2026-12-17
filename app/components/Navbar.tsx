@@ -62,7 +62,7 @@ const Navbar: React.FC = () => {
     };
 
     useEffect(() => {
-        fetchConcepts();
+        void fetchConcepts();
     }, []);
 
     useEffect(() => {

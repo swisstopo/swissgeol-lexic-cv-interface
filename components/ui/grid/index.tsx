@@ -71,7 +71,7 @@ function generateResponsiveNumColumns({ gridClass }: { gridClass: string }) {
     const match = classname.match(regex);
     if (match) {
       const prefix = match[1] || 'default';
-      const value = parseInt(match[2], 10);
+      const value = Number.parseInt(match[2], 10);
       result[prefix] = value;
     }
   });
@@ -99,7 +99,7 @@ function generateResponsiveColSpans({
     const match = classname.match(regex);
     if (match) {
       const prefix = match[1] || 'default';
-      const value = parseInt(match[2], 10);
+      const value = Number.parseInt(match[2], 10);
       result[prefix] = value;
     }
   });

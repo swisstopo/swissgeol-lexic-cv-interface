@@ -10,11 +10,9 @@ import { ChevronRight } from "lucide-react";
 import { useMainWidth, calculateFromMainWidth } from "../utils/heightUtils";
 
 /**
- * ClientButton — simplified and corrected version.
- * - Dimensions and padding are fixed and applied directly as props.
- * - The styling logic is simplified, without intermediate constants like `baseSx`.
- * - The internal structure has been revised to ensure proper text-wrapping functionality.
- * - The only dynamic properties are the colors, based on the button state.
+ * Scales button width, minimum height and padding with the main content
+ * width. The height grows to fit wrapped labels. The active state selects
+ * the color palette for the button, label and icon.
  */
 
 export const CLIENT_BUTTON_STATE_COLORS = {

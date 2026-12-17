@@ -17,6 +17,13 @@ interface LabelQueryResult {
     en?: { value: string };
 }
 
+/**
+ * Returns an allConceptMap of term URIs to labels across all vocabularies
+ * for search, or just the repository selected by the vocabulary parameter.
+ * With includeTranslations=true the overview also receives conceptLabels
+ * keyed by URI, with empty strings for missing DE, FR, IT or EN labels.
+ * Vocabulary roots are excluded from the term map.
+ */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'GET') {
         return res.status(405).json({ error: 'Method not allowed' });
@@ -47,6 +54,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
         // Get configuration from environment variables (required)
         const url = process.env.GRAPHDB_BASE_URL;
+        const vocabularyPrefix = process.env.VOCABULARY_PREFIX_URL?.replace(/\/+$/, '');
         const username = process.env.GRAPHDB_USERNAME || '';
         const password = process.env.GRAPHDB_PASSWORD || '';
 
@@ -143,7 +151,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                             } else {
                                 duplicates = true;
                             }
-                        } else {
+                        } else if (!vocabularyPrefix || subject !== `${vocabularyPrefix}/${vocabulary}`) {
                             console.log('[GetAllConceptMap] WARN: This url not represent a vocabulary term (maybe is the root):', subject);
                         }
                     }

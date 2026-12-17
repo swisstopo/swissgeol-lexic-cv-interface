@@ -39,7 +39,7 @@ export function useConsent(): UseConsentReturn {
    */
   useEffect(() => {
     let active = true;
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch('/api/ga-id', { cache: 'no-store' });
         const data = await res.json();

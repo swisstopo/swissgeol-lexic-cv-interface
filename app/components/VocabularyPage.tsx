@@ -42,6 +42,12 @@ const translations = [
   { code: 'IT', name: 'Italian', flag: '/flag-it.png' },
 ];
 
+/**
+ * Shows the vocabulary overview and its alphabetically grouped concepts.
+ * The active filter selects the concepts and translations for both the list
+ * and CSV export. Narrowers reuse the overview labels, while collections
+ * supply their own member labels. Export follows the displayed group order.
+ */
 export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabulary; uri: string }) {
   const mainWidth = useMainWidth();
   const size = (pixels: number) => calculateFromMainWidth(pixels, mainWidth);
@@ -84,7 +90,7 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
 
   useEffect(() => {
     let active = true;
-    resolveVocabularyVersion(vocabulary.id).then(value => { if (active) setVersion(value); });
+    void resolveVocabularyVersion(vocabulary.id).then(value => { if (active) setVersion(value); });
     return () => { active = false; };
   }, [vocabulary.id]);
 
@@ -119,7 +125,6 @@ export default function VocabularyPage({ vocabulary, uri }: { vocabulary: Vocabu
   }, [vocabulary.id, selectedTerm, conceptLabels, narrowersAttempt]);
 
   const narrowed = view === 'narrowers' && selectedTerm !== null;
-  // The active filter supplies the same concepts and translations to the list and CSV.
   const listLoading = collectionView ? collections.loading : loading || (narrowed && narrowersLoading);
   const listError = collectionView ? collections.error : error || (narrowed ? narrowersError : '');
   const displayed = collectionView ? collections.concepts : narrowed ? (narrowers ?? EMPTY.concepts) : data.concepts;

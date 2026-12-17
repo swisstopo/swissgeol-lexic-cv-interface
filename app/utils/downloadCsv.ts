@@ -1,3 +1,7 @@
+/**
+ * Waits two animation frames so the busy state can appear before CSV creation.
+ * Resolves to false if the export is cancelled before the second frame.
+ */
 export function waitForCsvPaint(signal: AbortSignal): Promise<boolean> {
   return new Promise(resolve => {
     if (signal.aborted) { resolve(false); return; }
@@ -16,6 +20,10 @@ export function waitForCsvPaint(signal: AbortSignal): Promise<boolean> {
   });
 }
 
+/**
+ * Starts a browser download from an in-memory CSV. The temporary link is
+ * removed immediately and its object URL is released after the handoff.
+ */
 export function downloadCsv(csv: string, filename: string): void {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

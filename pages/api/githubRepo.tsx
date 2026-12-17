@@ -18,7 +18,11 @@ const VOCAB_TO_ENV: Record<Vocabulary, string> = {
   materialDescription: 'MATERIALDESCRIPTION_REPO_SLUG',
 };
 
-
+/**
+ * Resolves the vocabulary parameter to its configured GitHub repository
+ * slug, owner (default swisstopo) and releases page URL. The browser
+ * uses these values to request the latest release name from GitHub.
+ */
 export default function handler(req: NextApiRequest, res: NextApiResponse<RepoResponse | { error: string }>) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });

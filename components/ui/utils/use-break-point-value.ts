@@ -24,7 +24,7 @@ const resolveScreenWidth: Record<breakpoints, number> = {
 
 Object.entries(screenSize).forEach(([key, value]) => {
   if (typeof value === 'string') {
-    resolveScreenWidth[key] = parseInt(value.replace('px', ''), 10);
+    resolveScreenWidth[key] = Number.parseInt(value.replace('px', ''), 10);
   }
 });
 

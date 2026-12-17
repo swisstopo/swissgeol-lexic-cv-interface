@@ -93,13 +93,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const sanitizedTerm = validation.sanitizedTerm!;
 
-    /**
-     * Reads the `connectionDbConfig.json` configuration file to retrieve the connection details for the specified vocabulary.
-     * Parses the JSON content of the file to extract the configuration for the specified vocabulary.
-     * If any error occurs during the file read or JSON parsing operations, it logs the error and 
-     * responds with a 500 Internal Server Error status. If the configuration for the specified vocabulary
-     * is not found in the file, it responds with a 404 Not Found status.
-     */
+    // dbConfig.json lists supported vocabularies, query templates and label order.
+    // The environment supplies the GraphDB URL, credentials and repository IDs.
     const configPath = path.join(process.cwd(), 'dbConfig.json');
     let configJsonDB;
     try {
@@ -113,7 +108,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(404).json({ message: `Configuration not found for vocabulary: ${vocabulary}` });
     }
 
-    // Get configuration from environment variables (required)
     const url = process.env.GRAPHDB_BASE_URL;
     const username = process.env.GRAPHDB_USERNAME || '';
     const password = process.env.GRAPHDB_PASSWORD || '';
@@ -154,16 +148,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
 
     try {
-        /** 
-         * Establishes a connection to the GraphDB instance using the extracted configuration details.
-         * This section includes:
-         * Create a GraphDB Client: 
-         * Initializes a `GraphDBClient` instance with the connection URL, username, and password.
-         * Test the Connection: Attempts to test the connection by calling `getRepositoryIds()` on `graphDBClient` 
-         * to ensure it can interact with the GraphDB instance.
-         * Logs a success message if the connection test is successful.
-         * Logs an error and returns a 500 Internal Server Error response if the connection test fails.
-         */
+        // Check GraphDB connectivity before issuing the term and breadcrumb queries.
         const graphDBClient = new GraphDBClient(url, username, password);
 
         try {
@@ -172,14 +157,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             console.error('GraphDB connection failed:', error);
             return res.status(500).json({ error: 'Failed to connect to GraphDB' });
         }
-        /**
-         * Sets up the query executor to run SPARQL queries against the GraphDB repository.
-         * This section involves:
-         * 
-         * - Creates the URL for the GraphDB repository using the base URL and the repository ID extracted from the configuration.
-         * - Initializes a `QueryExecutor` instance with the GraphDB client. This instance will be used to execute SPARQL queries.
-         */
-        // Use the repositoryId already determined above with env override
         const repositoryUrl = `${url}/repositories/${repositoryId}`;
 
         const queryExecutor = new QueryExecutor(graphDBClient, repositoryId, url, username, password, repositoryUrl);
@@ -196,10 +173,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const allVocabularies: string[] = Object.keys(configJsonDB.vocabularies || {});
 
         try {
-            /**
-             * Executes the term data query and logs the result.
-             * Executes the breadcrumb path query and logs the result.
-             */
             const termResult: SparqlResult[] = await queryExecutor.executeSparqlQuery(queryVocabolo);
             const breadcrumbResult: SparqlResult[] = await queryExecutor.executeSparqlQuery(queryBreadcrumbs);
             const broaderTerms: string[] = [];
@@ -284,7 +257,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             /**
              * Initializes a `TermData` object to store the term details.
              * Iterates through the term data results and populates the `TermData` object based on the predicates and objects retrieved.
-             * Logs details about each predicate and object processed.
              */
             const termData: TermData = {
                 term: term,

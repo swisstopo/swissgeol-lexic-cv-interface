@@ -2,6 +2,11 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { vocabularyIds } from '@/app/data/vocabularies';
 import { GraphDBClient, QueryExecutor, getQueryConfig } from '@/app/lib';
 
+/**
+ * GET accepts a vocabulary ID and a local term name. The skos:narrower+
+ * query returns descendant URIs at any depth. The overview adds the
+ * selected term and resolves display labels from its existing data.
+ */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'GET') {
         return res.status(405).json({ error: 'Method not allowed' });

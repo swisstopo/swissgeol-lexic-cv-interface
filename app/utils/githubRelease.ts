@@ -15,8 +15,11 @@ async function getJson<T = any>(url: string): Promise<T | null> {
   }
 }
 
+/**
+ * Returns the trimmed name of the first release listed by GitHub.
+ * Failed requests, empty lists and unnamed releases yield null.
+ */
 export async function fetchLatestReleaseLine({ owner, repo }: GitHubRepo): Promise<string | null> {
-  // Use releases endpoint and pick the first (most recent) release
   const releases = await getJson<any[]>(`${GITHUB_API_BASE}/repos/${owner}/${repo}/releases?per_page=1`);
   if (!releases || !Array.isArray(releases) || releases.length === 0) return null;
   const name: string | undefined = releases[0]?.name;

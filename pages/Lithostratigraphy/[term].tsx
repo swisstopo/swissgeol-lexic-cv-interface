@@ -52,7 +52,7 @@ const TermPage: React.FC = () => {
                 setLoading(false);
             }
         };
-        fetchTermData();
+        void fetchTermData();
     }, [term]);
 
     if (!term) {
